@@ -1,23 +1,23 @@
 # Pi Roam facelift: design
 
-Status: awaiting preview approval. Approach: **tokens only**. Look: **bb's own values**.
+Status: approved for planning. Approach: **tokens only**. Look: **Paradev's own values**.
 
 ## Outcome
 A Pi Roam plugin that restyles the whole app by overriding Elanor's design tokens. Turning it off restores the stock look.
 No fork, no replaced components, no edits to the installed Pi Roam.
 
 ## Direction
-Copy bb's default theme values exactly; `bb-values.md` is the source of truth (user decision, supersedes earlier colours,
-the dimmed whites and the accent choice). Map each bb value to the matching Elanor semantic token.
-- Colours, borders, hover and active states, status colours, shadows: bb's light and dark values.
-- Accent: bb's neutral primary for main buttons, focus and selection; its muted blue (hue 250) for links and activity.
-- Type: Inter, bundled; 15px base, 13px small, 12px extra small. Phone fields stay at least 16px. Code uses bb's mono stack.
-- Shape: 8px base radius; 28px sidebar rows where tokens allow it.
+Copy Paradev's default light and dark theme values exactly; `paradev-values.md` is the source of truth (user decision,
+supersedes bb's values and every earlier colour or accent choice). Map each value to the matching Elanor semantic token.
+- Colours: warm greys, faint borders, foreground washes for hover and selection; Paradev's status colours.
+- Accent: neutral main buttons; Paradev's coral highlight for activity and its blue for links.
+- Type: the system font, so nothing is bundled; 14px main, 12px secondary. Phone fields stay at least 16px.
+- Shape: 6, 8 and 10px radii; 36, 32 and 28px controls where tokens allow it.
 - System, Light and Dark settings keep working.
 
 ## Mechanism
 A web facet importing one plain, unlayered stylesheet that overrides `--semantic-*` variables at `:root`, for the
-light, dark and system schemes. Fonts are served from the plugin (the page's CSP allows own-origin fonts).
+light, dark and system schemes. No fonts are bundled.
 
 ## Limits
 Tokens can even out spacing, control heights and type. They cannot move elements whose offsets are fixed in component

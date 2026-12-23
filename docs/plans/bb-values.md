@@ -267,7 +267,7 @@ Copied from the installed bb app stylesheet: default theme, last declaration win
 weights: 300 400 500 600
 ```
 
-## Type (large-text override in bb)
+## Type (phone: width under 768px with a touch pointer)
 
 ```css
 --text-2xs: .6875rem / .9375rem;

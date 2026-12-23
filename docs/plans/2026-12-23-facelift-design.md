@@ -1,20 +1,19 @@
 # Pi Roam facelift: design
 
-Status: awaiting preview approval. Approach: **tokens only**. Look: **bb structure with Onlook polish**.
+Status: awaiting preview approval. Approach: **tokens only**. Look: **bb's own values**.
 
 ## Outcome
 A Pi Roam plugin that restyles the whole app by overriding Elanor's design tokens. Turning it off restores the stock look.
 No fork, no replaced components, no edits to the installed Pi Roam.
 
 ## Direction
-- **Contrast:** soft ink instead of pure black/white; borders are light tints. Body text still meets WCAG AA (4.5:1).
-- **Dimmed whites (user request):** no pure white. Light canvas about 97% lightness, raised surfaces 98.6%, sidebar 95.4%.
-  Dark-mode text about 85% and main buttons 81%.
-- **Accent:** neutral main buttons and hovers. One accent, only for links, focus and selection.
-- **Type:** Inter for UI and prose, bundled with the plugin. Default UI text 14px, secondary 13px. Phone fields stay 16px.
-- **Shape and density:** 8px medium radius, slightly smaller controls and one consistent spacing scale.
-- **Dark:** near-black neutral canvas with subtly raised surfaces. System, Light and Dark settings keep working.
-- **Status colours:** red, green and amber keep their meaning, slightly muted.
+Copy bb's default theme values exactly; `bb-values.md` is the source of truth (user decision, supersedes earlier colours,
+the dimmed whites and the accent choice). Map each bb value to the matching Elanor semantic token.
+- Colours, borders, hover and active states, status colours, shadows: bb's light and dark values.
+- Accent: bb's neutral primary for main buttons, focus and selection; its muted blue (hue 250) for links and activity.
+- Type: Inter, bundled; 15px base, 13px small, 12px extra small. Phone fields stay at least 16px. Code uses bb's mono stack.
+- Shape: 8px base radius; 28px sidebar rows where tokens allow it.
+- System, Light and Dark settings keep working.
 
 ## Mechanism
 A web facet importing one plain, unlayered stylesheet that overrides `--semantic-*` variables at `:root`, for the

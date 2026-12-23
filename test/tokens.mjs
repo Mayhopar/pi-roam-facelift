@@ -37,7 +37,7 @@ async function pluginCheck() {
   assert.equal(pkg.type,'module');
   assert.equal(pkg.version,manifest.version);
   assert.deepEqual(pkg.peerDependencies, {'@earendil-works/pi-roam':'^1.10.0'});
-  assert.deepEqual(pkg.devDependencies, {'@earendil-works/pi-roam':'1.10.0'});
+  assert.deepEqual(pkg.devDependencies, {'@earendil-works/pi-roam':'^1.10.0'});
   assert.deepEqual(Object.keys(pkg).sort(), ['devDependencies','engines','name','peerDependencies','private','type','version']);
   assert.deepEqual(readdirSync('.').filter(f=>/\.[cm]?[jt]sx?$|\.css$/.test(f)).sort(), ['facelift.css','plugin.ts','web.tsx']);
   // Protect both the Pi colors and the size of the rail mark and its box.

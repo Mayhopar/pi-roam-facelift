@@ -217,8 +217,8 @@ function stockTokens(scheme) {
 // Stock secondary and heading lines truncate to Chromium's 1/64px layout grid.
 function measurements(on,phone) {
   const line=on&&!phone?20:24, small=on?16:20-1/64;
-  const button=phone?40:on?36:32, tool=phone?32:24;
-  const block=on?(phone?6:8):4;
+  const button=phone?40:32, tool=phone?32:24;
+  const block=on?6:4;
   const action=phone?`${block}px 8px`:`${block}px 8px ${block}px 14px`;
   const panel=line+12+48, composer=panel+small+22;
   const padding={title:phone?'0px 4px':'0px 16px 0px 0px',account:phone?'0px':'0px 4px',
@@ -302,7 +302,10 @@ export function rendered(o,device,on,drawer=false) {
   }
   if(!phone || drawer) {
     requireVisible(['new','search','archive','foot','pi','inbox','things','settings']);
-    if(!phone)requireVisible(['collapse']);
+    if(!phone) {
+      requireVisible(['collapse']);
+      assert.deepEqual([c.new,c.search,c.archive].map(row=>row.box.height),[32,32,32],'desktop rail rhythm');
+    }
     assert(o.layout.pi.regions.includes('foot') && o.logos.pi.fills.length);
   }
   for(const [key,t] of Object.entries(c)) {
@@ -333,7 +336,7 @@ export function rendered(o,device,on,drawer=false) {
   }
   if(!phone || drawer){
     type('new',secondary,phone?16:14,phone?24:20,400);
-    assert.equal(c.new.radius,'6px');assert.equal(c.new.box.height,phone?40:36);
+    assert.equal(c.new.radius,'6px');assert.equal(c.new.box.height,phone?40:32);
   }
 }
 
@@ -365,11 +368,11 @@ function palette(scheme,on) {
     primaryCSS:['oklch(0.1776 0 0)','oklch(0.9731 0 0)'][i],
     secondaryCSS:['oklch(0.4815 0 0)','oklch(0.742 0 0)'][i],
     accent:['oklch(0.4815 0.075 231.49)','oklch(0.742 0.077 231.49)',
-      'oklch(0.51 0.169 255.985)','oklch(0.754 0.139 232.661 / 0.9)'][i],
-    account:[[42,101,129],[120,181,212],[9,99,196],[53,171,225]][i],
-    send:[[160,183,195],[75,99,112],[145,180,217],[46,93,113]][i],
-    ring:[[173,200,212],[61,101,120],[135,132,130],[114,113,112]][i],
-    expected:[[51,128,164],[76,155,193],[135,132,130],[114,113,112]][i],
+      'oklab(0.48603 -0.0390041 -0.156263)','oklab(0.776139 -0.0767159 -0.100565 / 0.9)'][i],
+    account:[[42,101,129],[120,181,212],[8,92,183],[78,178,226]][i],
+    send:[[160,183,195],[75,99,112],[144,177,212],[56,96,114]][i],
+    ring:[[173,200,212],[61,101,120],[124,121,120],[140,139,138]][i],
+    expected:[[51,128,164],[76,155,193],[124,121,120],[140,139,138]][i],
   };
 }
 

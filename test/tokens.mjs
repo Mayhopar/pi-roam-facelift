@@ -144,7 +144,7 @@ export function metrics(device) {
     'font-weight-emphasis':'600','font-weight-ui-emphasis':'600','font-weight-ui-selected':'500',
     'dimension-radius-small':'6px','dimension-radius-medium':'8px','dimension-radius-large':'10px',
     'dimension-size-medium':'32px','dimension-size-large':'40px',
-    'dimension-space-control-padding-block-small':device==='phone'?'6px':'8px',
+    'dimension-space-control-padding-block-small':'6px',
   };
   function type(role,size,height,weight=400) {
     const stem = 'typography-'+role;
@@ -167,17 +167,11 @@ export function metrics(device) {
 // Signed tenths of a percent. parity.mjs independently derives these from paint.
 export const corrections = {
   light: {
-    informationSecondary:-36, negative:-55, negativeSecondary:-129, warning:-50,
-    warningSecondary:-123, positive:-301, positiveButton:-257, positiveSecondary:-309, positiveFocus:-170,
+    link:-47, focus:-58, halo:-58, information:-47, informationSecondary:-47, negative:-129, negativeSecondary:-129, warning:-123, warningSecondary:-123, positive:-355, positiveButton:-257, positiveSecondary:-355, positiveFocus:-229,
   },
   dark: {
-    focus:313, halo:313, informationSecondary:62, negative:285, negativeButton:66, negativeSecondary:339,
+    link:90, focus:447, halo:447, information:90, informationSecondary:90, negative:420, negativeButton:66, negativeSecondary:420, negativeFocus:175,
   },
-};
-// Changes dims text, not the matching icon roles. Keep the ordinary
-// minima above for the latter and independently solve the grouped text.
-export const viewedSteps = {
-  negativeSecondary:548, positiveSecondary:294, informationSecondary:459, negative:366,
 };
 export function mix(value, step) {
   const end = step<0?'black':'white';
@@ -190,8 +184,7 @@ export function expected(scheme,device) {
     assert(ref[source],source);
     for (const key of keys) {
       assert(!(key in map));
-      const viewed = scheme==='dark' && key.startsWith('--semantic-color-text-') ? viewedSteps[name] : undefined;
-      map[key] = mix(ref[source],viewed ?? corrections[scheme][name]);
+      map[key] = mix(ref[source],corrections[scheme][name]);
     }
   }
   return map;

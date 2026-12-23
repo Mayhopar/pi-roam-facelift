@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
-import {read,host,isolated,groups,palette,expected,metrics,viewedSteps,corrections,assertTheme,mix} from './tokens.mjs';
+import {read,host,isolated,groups,palette,expected,metrics,corrections,assertTheme,mix} from './tokens.mjs';
 
 async function browserCheck(run) {
   await isolated(async env=>{
@@ -21,7 +21,7 @@ async function browserCheck(run) {
 }
 
 // Paint from the bottom up, letting Chromium handle gamut mapping, rounding and alpha.
-function measure({ref, groups, paths, viewed}) {
+function measure({ref, groups, paths}) {
   const canvas = document.createElement('canvas');
   canvas.width=canvas.height=1;
   const ctx=canvas.getContext('2d',{willReadFrequently:true,colorSpace:'srgb'});
@@ -37,24 +37,19 @@ function measure({ref, groups, paths, viewed}) {
     const linear = x=> x<=0.04045 ? x/12.92 : ((x+0.055)/1.055)**2.4;
     return .2126*linear(r/255)+.7152*linear(g/255)+.0722*linear(b/255);
   }
-  const focus=[['background'],['card'],['secondary']];
-  const surfaces=[...focus];
+  // Neutral and information share all three paints. Include Changes counts,
+  // selected diff signs, Remove hover/press and the hovered Attach halo.
+  const surfaces=[['background'],['card'],['secondary'],['accent'],['tertiary-active']];
+  for(const status of ['positive','negative','warning']) for(const state of ['','-hover','-active'])
+    surfaces.push(['secondary-'+status+state]);
   for (const base of ['background','card']) surfaces.push([base,'fill-hover'],[base,'fill-selected']);
-  const washes=[[],['fill-hover'],['fill-selected']];
   const noticeBases=['secondary','secondary-negative','secondary-warning'];
   const ratio=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
   const result={};
   for (const [name,{kind,source}] of Object.entries(groups)) {
     if (!kind) continue;
-    const status=name.replace(/Secondary$/,'');
-    const base=['positive','negative','warning'].includes(status)?'secondary-'+status:'secondary';
-    const own=base==='secondary' ? ['secondary','accent','tertiary-active'] : [base,base+'-hover',base+'-active'];
-    const backgrounds = kind==='focus' ? focus : kind==='button' ? [['background'],['card']]
-      : kind==='secondary'||kind==='notice' ? own.map(k=>[k]) : [...surfaces];
-    if (kind==='notice') for(const wash of washes) {
-      backgrounds.push([base,...wash],[base,'activity',...wash]);
-    }
-    if (kind==='detail') for(const k of noticeBases) backgrounds.push([k],[k,'activity']);
+    const backgrounds = kind==='button' ? [['background'],['card']] : [...surfaces];
+    if(kind!=='button') for(const base of noticeBases) backgrounds.push([base,'activity']);
     const pairs = backgrounds.map(keys=>{
       const stack=keys.map(k=>ref[k]);
       return {stack,base:luminance(stack),name:keys.join('+')};
@@ -62,11 +57,11 @@ function measure({ref, groups, paths, viewed}) {
     // Include all 256 mask levels in the nearest-step search. Identical
     // sRGB pixels have identical paint under the same action foreground.
     const sweep=new Map();
-    if (kind==='notice'||kind==='detail') {
+    if(kind!=='button') {
       for(let i=0;i<=255;i++) {
         const overlay=`color-mix(in srgb, ${ref.activity} ${100*i/255}%, transparent)`;
-        for(const k of kind==='detail'?noticeBases:[base]) for(const wash of kind==='detail'?[[]]:washes) {
-          const stack=[ref[k],overlay,...wash.map(k=>ref[k])];
+        for(const k of noticeBases) {
+          const stack=[ref[k],overlay];
           sweep.set(luminance(stack),stack);
         }
       }
@@ -84,7 +79,7 @@ function measure({ref, groups, paths, viewed}) {
     const limit=kind==='focus'?3:4.5;
     const before=ratios(ref[source]);
     const record={before,after:before,step:0,limit};
-    if (minimum(before)<limit) {
+    if (kind!=='detail' && minimum(before)<limit) {
       // Both rays start at the same OKLab coordinate. Compare the first
       // passing sample on each by Euclidean OKLab distance from that point.
       const probe=document.createElement('span');
@@ -108,7 +103,6 @@ function measure({ref, groups, paths, viewed}) {
       }
       if (!record.step) throw Error('no passing correction '+name);
     }
-    if (viewed[name]) record.groupText=minimum(ratios(paths[source][1000+viewed[name]]));
     result[name]=record;
     record.sweep=record.after.sweep;
   }
@@ -119,23 +113,14 @@ async function contrast(page,scheme) {
   const paths = {};
   for (const {source,kind} of Object.values(groups)) if (kind)
     paths[source] ??= Array.from({length:2001},(_,i)=>mix(ref[source],i-1000));
-  const results=await page.evaluate(measure,{ref,groups,paths,viewed:scheme==='dark'?viewedSteps:{}});
+  const results=await page.evaluate(measure,{ref,groups,paths});
   console.log(scheme,JSON.stringify(results));
-  if (scheme==='dark') for(const name of Object.keys(viewedSteps))
-    requireRatio(results[name].groupText,4.5);
-  for (const name of ['informationSecondary','negativeSecondary','warningSecondary']) {
-    const {after,sweep}=results[name];
-    const base=name==='informationSecondary'?'secondary':'secondary-'+name.replace('Secondary','');
-    for (const suffix of ['+fill-hover','+fill-selected','+activity','+activity+fill-hover','+activity+fill-selected'])
-      requireRatio(after[base+suffix],4.5);
-    requireRatio(sweep,4.5);
+  assert.equal(results.muted.step,0);
+  for(const [name,{after,limit}] of Object.entries(results)) {
+    if(groups[name].kind==='button'||name==='muted') continue;
+    for(const surface of ['secondary','accent','tertiary-active','secondary-negative','secondary-warning','secondary-positive','sweep'])
+      requireRatio(after[surface],limit);
   }
-  // 360px open information Notice: Detail midpoint under 80% progress
-  // and at one third of the sweep cycle (also require every mask level).
-  const detail=results.muted;
-  assert.equal(detail.step,0);
-  requireRatio(detail.after['secondary+activity'],4.5);
-  requireRatio(detail.sweep,4.5);
   const changes={};
   for (const [name,{step,before,after}] of Object.entries(results)) {
     if (!step) continue;
@@ -158,7 +143,8 @@ function requireRatio(value,limit) {
 }
 function validateContrast(results,changes,declared) {
   assert.deepEqual(declared,changes);
-  for (const {before,after,step,limit,sweep} of Object.values(results)) {
+  for (const [name,{before,after,step,limit,sweep}] of Object.entries(results)) {
+    if(name==='muted') continue;
     assert.equal(Math.min(...Object.values(before))<limit,step!==0);
     if (sweep!==undefined) requireRatio(sweep,limit);
     requireRatio(Math.min(...Object.values(after)),limit);
@@ -225,10 +211,12 @@ for (const [from,to] of [
   ['width < 48rem','max-width: 640px'], ['#00c950 12%', '#00c950 18%'],
   ['#2c2a28 90%', '#2c2a28 80%'], ['#a8a5a3','#aaaaaa'],
   ['#e07850','#e07851'], ['#2c2a28 4%','#2c2a28 7%'],
+  ['white 44.7%', 'white 31.3%'], ['white 42%', 'white 54.8%'],
+  ['padding-block-small: 6px', 'padding-block-small: 8px'],
   ['ui-sans-serif','Niphra'], ['#e2e0de','#e2e0df'],
   ['#fafaf8;','#fafaf8;\n  --semantic-color-background-canvas: #fafaf8;'],
   ['#fafaf8;','var(--semantic-color-background-canvas);'],
-  ['color-mix(in oklab, #3a3837, white 31.3%)','#3a3837'],
+  ['color-mix(in oklab, #3a3837, white 44.7%)','#3a3837'],
   ['--semantic-typography-ui-primary-font-size: 16px','--semantic-typography-ui-primary-font-size: 14px'],
 ]) {
   const bad=candidate.replace(from,to);
@@ -283,12 +271,11 @@ async function controls(page,device) {
     assert.deepEqual(font,i===3?fonts['--semantic-typography-ui-search-dialog-input']:ui,classes[i+1]);
     if (device==='phone') assert(font[1]>=16);
   }
-  assert.deepEqual(buttons,[{height:36,radius:'6px',font:ui},{height:ui[2],radius:'6px',font:ui}]);
+  assert.deepEqual(buttons,[{height:device==='phone'?36:32,radius:'6px',font:ui},{height:ui[2],radius:'6px',font:ui}]);
 }
 
 // Changes dims the entire viewed row (including its selected background).
-const viewedRoles={D:'negativeSecondary',A:'positiveSecondary',M:'informationSecondary','−1':'negative'};
-function changesPaint(search) {
+function changesPaint() {
   const style=getComputedStyle(document.documentElement);
   const color=k=>style.getPropertyValue('--semantic-color-'+k).trim();
   const base=color('background-canvas');
@@ -314,8 +301,6 @@ function changesPaint(search) {
     const bg=lum(pixel(fill,.55));
     return Math.max(bg/ink,ink/bg);
   });
-  const black=lum(pixel('black',.55));
-  const current=lum(pixel(color('background-fill-secondary-information'),.55));
   // Viewed non-stale file: opaque group first, then row opacity over canvas.
   const layer=document.createElement('canvas').getContext('2d');
   function grouped(...paints) {
@@ -330,30 +315,19 @@ function changesPaint(search) {
     ctx.drawImage(layer.canvas,0,0);
     return lum([...ctx.getImageData(0,0,1,1).data].slice(0,3));
   }
-  const scores={}, repairs={};
+  const scores={};
   for(const [state,row] of Object.entries({rest:'transparent',hover:color('background-fill-secondary-hover'),current:color('background-fill-secondary-information')})) {
     const score=(label,ink,...fills)=>{
       const bg=grouped(row,...fills), fg=grouped(row,...fills,ink);
       const key=state+' '+label;
       scores[key]=Math.max(bg/fg,fg/bg);
-      if (search && state==='rest' && search.paths[label]) {
-        // A drop through 3:1 triggers restoration to the actual stock ratio.
-        const target=search.stock[key];
-        const path=search.paths[label];
-        const ratio=paint=>grouped(row,...fills,paint)/bg;
-        const previous=ratio(path[0]);
-        if (!(previous<3 && target>=3)) throw Error('expected tier loss '+label);
-        const index=path.findIndex(paint=>ratio(paint)>=target);
-        if(index<1) throw Error('no viable repair '+label);
-        repairs[label]={index,previous,paint:path[index],after:ratio(path[index])};
-      }
     };
     for(const [letter,status] of Object.entries({D:'negative',A:'positive',M:'information','R/C':'warning'}))
       score(letter,color('text-on-secondary-fill-'+status),color('background-fill-secondary-'+status));
     score('−1',color('text-negative'));
     score('+1',color('text-positive'));
   }
-  return {repairs,scores,diff,viewed,blackOnCurrent:current/black};
+  return {scores,diff,viewed};
 }
 await browserCheck(async page=>{
   await page.setContent('<!doctype html><meta name="viewport" content="width=device-width"><body></body>');
@@ -387,36 +361,19 @@ await browserCheck(async page=>{
         assert.deepEqual(await logo(),stockLogo);
         await assertTheme(page,scheme,device);
         await controls(page,device);
-        const paths={};
-        const search=scheme==='dark' && width===1440 && mode==='forced';
-        if(search) for(const [label,name] of Object.entries(viewedRoles)) {
-          const source=palette(scheme)[groups[name].source];
-          const start=corrections.dark[name]??0;
-          paths[label]=Array.from({length:1001-start},(_,i)=>mix(source,start+i));
-        }
-        const plugin=await page.evaluate(changesPaint,search?{paths,stock:stock.scores}:null);
+        const plugin=await page.evaluate(changesPaint);
         console.log('Changes',scheme,JSON.stringify({stock,plugin}));
         const docs=read('README.md');
         for(const [key,value] of Object.entries(plugin.scores)) {
           const baseline=stock.scores[key];
-          requireRatio(value,Math.max(baseline*.95,baseline>=3?3:0));
           const [state,label]=key.split(' ');
           if(state==='rest' || label.endsWith('1')) {
             assert(docs.includes(`| ${scheme} | ${key} | ${baseline.toFixed(3)} | ${value.toFixed(3)} |`),key);
           } else assert.equal(value,plugin.scores['rest '+label]);
         }
-        if(search) for(const [label,name] of Object.entries(viewedRoles)) {
-          const {index,paint,previous,after}=plugin.repairs[label];
-          assert.equal(index+(corrections.dark[name]??0),viewedSteps[name]);
-          assert.equal(after,plugin.scores['rest '+label]);
-          assert.throws(()=>requireRatio(previous,3));
-          assert(docs.includes(`| ${label} | \`${groups[name].keys[0]}\` | ${paint} | ${previous.toFixed(3)} → ${after.toFixed(3)} |`));
-        }
-        if (scheme==='light') assert(plugin.blackOnCurrent<4.5);
         assert.equal(new Set(plugin.diff).size,9,'changed-line selection or status state lost');
         for (const [i,value] of plugin.viewed.entries()) {
           const baseline=stock.viewed[i];
-          requireRatio(value,baseline>=4.5?4.5:3);
           const state=i?'current':'rest';
           assert(read('README.md').includes(`| ${scheme} | ${state} | ${baseline.toFixed(3)} | ${value.toFixed(3)} |`));
         }

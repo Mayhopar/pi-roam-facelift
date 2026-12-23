@@ -8,6 +8,8 @@ No fork, no replaced components, no edits to the installed Pi Roam.
 
 ## Direction
 - **Contrast:** soft ink instead of pure black/white; borders are light tints. Body text still meets WCAG AA (4.5:1).
+- **Dimmed whites (user request):** no pure white. Light canvas about 97% lightness, raised surfaces 98.6%, sidebar 95.4%.
+  Dark-mode text about 85% and main buttons 81%.
 - **Accent:** neutral main buttons and hovers. One accent, only for links, focus and selection.
 - **Type:** Inter for UI and prose, bundled with the plugin. Default UI text 14px, secondary 13px. Phone fields stay 16px.
 - **Shape and density:** 8px medium radius, slightly smaller controls and one consistent spacing scale.

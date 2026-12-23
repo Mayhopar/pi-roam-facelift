@@ -1,12 +1,39 @@
 # Paradev Facelift
 
-A local web plugin that gives Pi Roam the light and dark colors, system type and control metrics of Paradev 2.0.16. It follows Pi’s Appearance setting without changing the Pi mark or adding UI.
+A calmer look for [Pi Roam](https://github.com/earendil-works/pi): softer greys, the system font and neutral buttons, in light and dark. It uses the default colors of [Paradev](https://github.com/paradevai/paradev) 2.0.16. Every control and the Pi logo stay where they are.
+
+| Before | After |
+|---|---|
+| ![Pi Roam before, light](docs/screenshots/desktop-light-stock.png) | ![Pi Roam after, light](docs/screenshots/desktop-light-on.png) |
+| ![Pi Roam before, dark](docs/screenshots/desktop-dark-stock.png) | ![Pi Roam after, dark](docs/screenshots/desktop-dark-on.png) |
+
+## Install
+
+Needs Pi Roam 1.10 or later. Tested on 1.10.0.
+
+In Pi Roam, open **Plugins → Add plugin** and enter:
+
+```text
+git:github.com/Mayhopar/pi-roam-facelift
+```
+
+Or run `pi-roam plugin install git:github.com/Mayhopar/pi-roam-facelift`.
+
+It follows your System, Light or Dark setting. To get the original look back, turn off **Paradev Facelift** on the Plugins page.
+
+## How it works
+
+One stylesheet, `facelift.css`, overrides Pi Roam's design tokens. There is no server code, no replaced component and no bundled font. It can't move elements whose position is fixed in Pi Roam's own styles.
 
 [Verification, alignment and screenshots](docs/verification.md)
 
-## Local layout and checks
+## License
 
-Use Pi Roam 1.10.0 (Node ≥26.15.1). The standalone folder contains `plugin.json`, `package.json`, `plugin.ts`, `web.tsx`, `facelift.css`, this README and the changelog. There is no runtime dependency to install. In a separate disposable Pi, the folder would go under its private plugins directory. The owner can apply and toggle `local.facelift` in Plugins; disabling restores stock styling. Do not install into a running personal Pi for verification.
+[MIT](LICENSE). The color values come from Paradev, also MIT licensed.
+
+## Development and checks
+
+Use Pi Roam 1.10.0 (Node ≥26.15.1). The standalone folder contains `plugin.json`, `package.json`, `plugin.ts`, `web.tsx`, `facelift.css`, this README and the changelog. There is no runtime dependency to install. In a separate disposable Pi, the folder would go under its private plugins directory. The owner can apply and toggle `local.facelift` in Plugins; disabling restores stock styling. Run the checks against a disposable Pi, never your own.
 
 From the checkout under the isolated launcher, use the bundled Node from `<runtime>/node/bin/node` for `--check test/tokens.mjs`, `test/tokens.mjs --test` and `test/parity.mjs`. Set `FACELIFT_PW` to the absolute Playwright Core 1.65.2 `index.mjs` and `FACELIFT_CHROME` to the Chromium headless shell 1255 executable, with a private checkout-local TMPDIR. No downloads. The plugin checker only reads this checkout, **not** a Pi target. The parity page is offline and tests the installed token definitions, page override and Elanor controls, not authentication or live switching.
 

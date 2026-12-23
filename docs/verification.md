@@ -4,7 +4,7 @@ One disposable Pi Roam 1.10.0, Node 26.15.1, Playwright Core 1.65.2, Chromium 15
 
 ## Reproduce
 
-From the checkout, use the [README prerequisites](../README.md#local-layout-and-checks) and isolated launcher for **each** invocation. With N the absolute bundled Node path, W and B the pinned Playwright module and shell paths, run `env FACELIFT_PW="$W" FACELIFT_CHROME="$B" "$N" test/<case>.mjs [argument]` in order:
+From the checkout, use the [README prerequisites](../README.md#development-and-checks) and isolated launcher for **each** invocation. With N the absolute bundled Node path, W and B the pinned Playwright module and shell paths, run `env FACELIFT_PW="$W" FACELIFT_CHROME="$B" "$N" test/<case>.mjs [argument]` in order:
 
 1. `host --self-test`, `smoke`: reject unsafe targets and verify real stock sign-in, fonts, Appearance and teardown.
 2. `tokens --test`, `parity`: check the standalone plugin and compare the installed cascade against both Paradev source blocks. Includes the 767/768px boundary, contrast search and the [exception tables](../README.md#contrast-exceptions).

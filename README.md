@@ -29,7 +29,7 @@ One stylesheet, `facelift.css`, overrides Pi Roam's design tokens. There is no s
 
 ## License
 
-[MIT](LICENSE). The color values come from Paradev, also MIT licensed.
+[MIT](LICENSE). The color values come from Paradev, also MIT licensed: see [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Development and checks
 
